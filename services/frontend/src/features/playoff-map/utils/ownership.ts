@@ -1,4 +1,4 @@
-import type { PlayoffMapGame, PlayoffMapRegion } from "@/features/playoff-map/types"
+import type { PlayoffMapCell, PlayoffMapGame, PlayoffMapRegion } from "@/features/playoff-map/types"
 
 /**
  * The owner of each cell after a round. Each team starts with its own cell. In each game up to the
@@ -23,47 +23,71 @@ export function ownersAt(
   return owners
 }
 
+/**
+ * The share of some land, such as a region or a whole division, that each owner holds, from 0 to
+ * 1. After the regional final one team holds all of a region, and in the state rounds that team
+ * can lose it to the champion of another region.
+ */
+export function landShares(
+  cells: readonly PlayoffMapCell[],
+  owners: ReadonlyMap<string, string>,
+): Map<string, number> {
+  const land = new Map<string, number>()
+  let total = 0
+  for (const cell of cells) {
+    const owner = owners.get(cell.id) ?? cell.id
+    land.set(owner, (land.get(owner) ?? 0) + cell.land)
+    total += cell.land
+  }
+  return new Map([...land].map(([owner, area]) => [owner, total > 0 ? area / total : 0]))
+}
+
 /** How a team of a region stands after a round. */
 export interface Standing {
   teamId: string
-  /** The share of the land of the region that the team holds, from 0 to 1. */
+  /** The share of the land of its region that the team holds, from 0 to 1. */
   share: number
   /** The round that the team lost in and the team that beat it, or null for a team still in. */
   out: { round: number; byId: string } | null
 }
 
 /** How each team of a region stands after a round, in the order of the seeds. */
-export function standings(region: PlayoffMapRegion, round: number): Standing[] {
-  const owners = ownersAt(
-    region.cells.map((cell) => cell.id),
-    region.games,
-    round,
-  )
-  const land = new Map<string, number>()
-  let total = 0
-  for (const cell of region.cells) {
-    const owner = owners.get(cell.id) as string
-    land.set(owner, (land.get(owner) ?? 0) + cell.land)
-    total += cell.land
-  }
+export function standings(
+  region: PlayoffMapRegion,
+  owners: ReadonlyMap<string, string>,
+  games: readonly PlayoffMapGame[],
+  round: number,
+): Standing[] {
+  const shares = landShares(region.cells, owners)
   return region.teams.map((team) => {
-    const loss = region.games.find(
+    const loss = games.find(
       (game) => game.round <= round && game.loserId === team.id && game.winnerId !== null,
     )
     return {
       teamId: team.id,
-      share: total > 0 ? (land.get(team.id) ?? 0) / total : 0,
+      share: shares.get(team.id) ?? 0,
       out: loss ? { round: loss.round, byId: loss.winnerId as string } : null,
     }
   })
 }
 
-/** The last round with a result in any region, or 0 when no playoff game has a result. */
-export function latestRound(regions: readonly PlayoffMapRegion[]) {
-  return Math.max(
-    0,
-    ...regions.flatMap((region) =>
-      region.games.filter((game) => game.winnerId !== null).map((game) => game.round),
-    ),
+/**
+ * The team of a region that won a round, or null. Round 4 gives the region champion and round 6
+ * gives the state champion when it comes from the region.
+ */
+export function winnerFrom(
+  region: PlayoffMapRegion,
+  games: readonly PlayoffMapGame[],
+  round: number,
+): string | null {
+  const ids = new Set(region.teams.map((team) => team.id))
+  return (
+    games.find((game) => game.round === round && game.winnerId && ids.has(game.winnerId))
+      ?.winnerId ?? null
   )
+}
+
+/** The last round with a result, or 0 when no playoff game has a result. */
+export function latestRound(games: readonly PlayoffMapGame[]) {
+  return Math.max(0, ...games.filter((game) => game.winnerId !== null).map((game) => game.round))
 }

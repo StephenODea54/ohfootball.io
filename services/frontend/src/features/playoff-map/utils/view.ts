@@ -3,13 +3,15 @@ import type { PlayoffMapCell, PlayoffMapRegion, PlayoffMapTeam } from "@/feature
 /** The divisions of the OHSAA playoffs. */
 export const DIVISIONS = [1, 2, 3, 4, 5, 6, 7] as const
 
-/** The name of each step of the map, from the seeds (0) to the regional final (4). */
+/** The name of each step of the map, from the seeds (0) to the state final (6). */
 export const ROUND_NAMES = [
   "Seeds",
   "First round",
   "Second round",
   "Regional semifinals",
   "Regional finals",
+  "State semifinals",
+  "State final",
 ] as const
 
 /** The name of a step of the map. */
@@ -33,7 +35,10 @@ export interface DrawnCell {
   cell: PlayoffMapCell
   /** The team that starts with the cell. Its school marks the cell. */
   school: PlayoffMapTeam
-  /** The team that holds the cell after the round. Its color and logo fill the cell. */
+  /**
+   * The team that holds the cell after the round. Its color and logo fill the cell. In the state
+   * rounds it can be a team of another region.
+   */
   owner: PlayoffMapTeam
   /** True for the cell of the owner with the most room, which shows the logo and the seed. */
   main: boolean
@@ -47,16 +52,16 @@ export function drawnCells(
   regions: readonly PlayoffMapRegion[],
   owners: ReadonlyMap<string, string>,
 ): DrawnCell[] {
-  const drawn = regions.flatMap((region) => {
-    const teams = new Map(region.teams.map((team) => [team.id, team]))
-    return region.cells.map((cell) => ({
+  const teams = new Map(regions.flatMap((region) => region.teams.map((team) => [team.id, team])))
+  const drawn = regions.flatMap((region) =>
+    region.cells.map((cell) => ({
       region: region.region,
       cell,
       school: teams.get(cell.id) as PlayoffMapTeam,
       owner: teams.get(owners.get(cell.id) ?? cell.id) as PlayoffMapTeam,
       main: false,
-    }))
-  })
+    })),
+  )
   const largest = new Map<string, DrawnCell>()
   for (const item of drawn) {
     const known = largest.get(item.owner.id)

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
+  bracketGames,
   dayNumber,
   firstRoundWeek,
-  regionGames,
   type Schedules,
   weekStart,
 } from "@/features/playoff-map/utils/rounds"
@@ -92,7 +92,7 @@ describe("firstRoundWeek", () => {
 
 const first = dayNumber("2026-10-28")
 
-describe("regionGames", () => {
+describe("bracketGames", () => {
   it("joins the two sides of a game and takes the winner, the home team, and the round", () => {
     const schedules: Schedules = new Map([
       ["a", [game({ id: "g", date: "2026-11-07", opponentId: "b", result: "WIN" })]],
@@ -102,7 +102,7 @@ describe("regionGames", () => {
       ],
     ])
 
-    expect(regionGames(["a", "b"], schedules, first)).toEqual([
+    expect(bracketGames(["a", "b"], schedules, first)).toEqual([
       {
         id: "g",
         round: 2,
@@ -123,7 +123,7 @@ describe("regionGames", () => {
       ],
     ])
 
-    expect(regionGames(["a", "b"], schedules, first)).toEqual([
+    expect(bracketGames(["a", "b"], schedules, first)).toEqual([
       {
         id: "g",
         round: 1,
@@ -166,7 +166,7 @@ describe("regionGames", () => {
       ],
     ])
 
-    const games = regionGames(["a", "b", "c", "d"], schedules, first)
+    const games = bracketGames(["a", "b", "c", "d"], schedules, first)
 
     expect(games.map((item) => [item.id, item.winnerId, item.loserId, item.homeId])).toEqual([
       ["ff", null, null, null],
@@ -175,7 +175,7 @@ describe("regionGames", () => {
     ])
   })
 
-  it("leaves out games that are not playoff games of the region in rounds 1 to 4", () => {
+  it("leaves out games that are not playoff games of the division in rounds 1 to 6", () => {
     const schedules: Schedules = new Map([
       [
         "a",
@@ -185,12 +185,20 @@ describe("regionGames", () => {
           game({ id: "canceled", date: "2026-10-30", opponentId: "b", result: "CANCELED" }),
           game({ id: "other", date: "2026-10-30", opponentId: "z", result: "WIN" }),
           game({ id: "state", date: "2026-11-27", opponentId: "b", result: "WIN" }),
-          game({ id: "final", date: "2026-11-20", opponentId: "b", result: "WIN" }),
+          game({ id: "regional", date: "2026-11-20", opponentId: "b", result: "WIN" }),
+          game({ id: "title", date: "2026-12-05", opponentId: "b" }),
+          game({ id: "late", date: "2026-12-11", opponentId: "b" }),
         ],
       ],
     ])
 
-    expect(regionGames(["a", "b"], schedules, first).map((item) => item.id)).toEqual(["final"])
+    expect(bracketGames(["a", "b"], schedules, first).map((item) => [item.id, item.round])).toEqual(
+      [
+        ["regional", 4],
+        ["state", 5],
+        ["title", 6],
+      ],
+    )
   })
 
   it("sorts by round, then by day, then by id, and skips a team with no schedule", () => {
@@ -206,8 +214,8 @@ describe("regionGames", () => {
       ],
     ])
 
-    expect(regionGames(["a", "b", "c", "d", "e"], schedules, first).map((item) => item.id)).toEqual(
-      ["w", "x", "y", "v"],
-    )
+    expect(
+      bracketGames(["a", "b", "c", "d", "e"], schedules, first).map((item) => item.id),
+    ).toEqual(["w", "x", "y", "v"])
   })
 })

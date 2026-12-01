@@ -39,7 +39,8 @@ The pages `/playoffs/map/1` to `/playoffs/map/7` show the playoff bracket of eac
 map. Each of the 12 playoff teams of a region starts with the land nearest its school. The
 distance is divided by the weight of the seed, so a better seed reaches farther: seed 12 has a
 weight of 1.0 and each better seed adds 0.1. The winner of each game takes all the land of the
-loser, through the regional final. The build works out the land on a grid of one map unit, traces
+loser, through the regional final, and then the region champions take each other's regions in
+the state semifinals and the state final. The build works out the land on a grid of one map unit, traces
 it into SVG paths, and simplifies the paths with `topojson-simplify` so two neighbors keep one
 shared edge. The map opens when every game left in the newest projection has a date before the
 day of the build. The projection then gives the seeds. When the first round shows 4 games of 8

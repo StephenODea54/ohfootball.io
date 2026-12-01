@@ -3,6 +3,9 @@ import type { Game } from "@/types/api"
 /** The number of playoff rounds inside a region. Round 4 is the regional final. */
 export const REGION_ROUNDS = 4
 
+/** The number of playoff rounds. After the regional final come the state semifinals and final. */
+export const PLAYOFF_ROUNDS = 6
+
 const MS_PER_DAY = 86_400_000
 
 /** The day of a date such as 2026-10-30, counted from 1970-01-01. It ignores the time zone. */
@@ -48,7 +51,7 @@ export function firstRoundWeek(schedules: Schedules): number | null {
   return best
 }
 
-/** A playoff game between two teams of a region, as the schedules of the teams show it. */
+/** A playoff game between two teams of a division, as the schedules of the teams show it. */
 export interface BracketGame {
   id: string
   round: number
@@ -63,22 +66,22 @@ export interface BracketGame {
 }
 
 /**
- * The playoff games of a region in rounds 1 to 4, from the schedules of its teams. A game counts
+ * The playoff games of a division in rounds 1 to 6, from the schedules of its teams. A game counts
  * when both teams are in the list. Each team shows the game in its own schedule, so a game can
  * come two times. A win of either team decides it. A loss decides it only when the other team did
  * not lose it too, because both teams lose a double forfeit. A tie, a canceled game, and a game
  * with no result decide nothing.
  */
-export function regionGames(
+export function bracketGames(
   teamIds: readonly string[],
   schedules: Schedules,
   firstWeek: number,
 ): BracketGame[] {
-  const inRegion = new Set(teamIds)
+  const inBracket = new Set(teamIds)
   const views = new Map<string, { teamId: string; game: Game }[]>()
   for (const teamId of teamIds) {
     for (const game of schedules.get(teamId) ?? []) {
-      if (!game.playoff || game.result === "CANCELED" || !inRegion.has(game.opponentId)) continue
+      if (!game.playoff || game.result === "CANCELED" || !inBracket.has(game.opponentId)) continue
       views.set(game.id, [...(views.get(game.id) ?? []), { teamId, game }])
     }
   }
@@ -106,7 +109,7 @@ export function regionGames(
         loserId: winnerId === null ? null : winnerId === teamId ? game.opponentId : teamId,
       }
     })
-    .filter((game) => game.round >= 1 && game.round <= REGION_ROUNDS)
+    .filter((game) => game.round >= 1 && game.round <= PLAYOFF_ROUNDS)
     .sort(
       (first, second) =>
         first.round - second.round ||

@@ -8,10 +8,17 @@ import { seededTerritories } from "@/features/playoff-map/server/seeded-territor
 import type {
   PlayoffMapData,
   PlayoffMapDivision,
+  PlayoffMapGame,
   PlayoffMapRegion,
   PlayoffRound,
 } from "@/features/playoff-map/types"
-import { firstRoundWeek, regionGames, type Schedules } from "@/features/playoff-map/utils/rounds"
+import {
+  type BracketGame,
+  bracketGames,
+  firstRoundWeek,
+  REGION_ROUNDS,
+  type Schedules,
+} from "@/features/playoff-map/utils/rounds"
 import { CANDIDATES, regionSeeds } from "@/features/playoff-map/utils/seeds"
 import type { PlayoffProjection, PlayoffRegion } from "@/features/playoffs/types"
 
@@ -21,8 +28,9 @@ export function loadedTeamIds(region: PlayoffRegion): string[] {
 }
 
 /**
- * Builds the playoff map: for each region, its 12 playoff teams, the land of each team, and the
- * playoff games of the region. It runs only in the build.
+ * Builds the playoff map: for each region, its 12 playoff teams and the land of each team, and
+ * for each division, the playoff games from the first round to the state final. It runs only in
+ * the build.
  *
  * A region that fails is left out with a warning in the log, so one bad region does not stop the
  * map of the other regions.
@@ -59,6 +67,7 @@ export function playoffMapData(
         ([division, regions]): PlayoffMapDivision => ({
           division,
           regions: regions.sort((first, second) => first.region - second.region),
+          games: divisionGames(regions, schedules, firstWeek),
         }),
       ),
   }
@@ -72,12 +81,12 @@ function regionMap(
   map: CountyMap,
 ): PlayoffMapRegion {
   const outlooks = new Map(region.teams.map((team) => [team.teamId, team]))
-  const bracket = firstWeek === null ? [] : regionGames(loadedTeamIds(region), schedules, firstWeek)
+  const bracket =
+    firstWeek === null ? [] : bracketGames(loadedTeamIds(region), schedules, firstWeek)
   const seeds = regionSeeds(
     region.teams.map((team) => team.teamId),
     bracket.filter((game) => game.round === 1),
   )
-  const field = new Set(seeds)
 
   const teams = seeds.map((id, index) => {
     const outlook = outlooks.get(id)
@@ -117,16 +126,38 @@ function regionMap(
     counties: counties.map((county) => county.name),
     teams,
     cells,
-    games: bracket
-      .filter((game) => game.teamIds.every((id) => field.has(id)))
-      .map((game) => ({
-        id: game.id,
-        round: game.round as PlayoffRound,
-        date: game.date,
-        winnerId: game.winnerId,
-        loserId: game.loserId,
-      })),
   }
+}
+
+/**
+ * The games between the playoff teams of a division. The teams of a region play each other up to
+ * the regional final, and the region champions play each other in the state semifinals and the
+ * state final. A game that breaks this, such as a game between two regions in the second round,
+ * is a wrong playoff mark, so the map leaves it out.
+ */
+function divisionGames(
+  regions: readonly PlayoffMapRegion[],
+  schedules: Schedules,
+  firstWeek: number | null,
+): PlayoffMapGame[] {
+  if (firstWeek === null) return []
+  const regionOf = new Map(
+    regions.flatMap((region) => region.teams.map((team) => [team.id, region.region])),
+  )
+  const inBracket = (game: BracketGame) => {
+    const [first, second] = game.teamIds
+    const sameRegion = regionOf.get(first) === regionOf.get(second)
+    return sameRegion === game.round <= REGION_ROUNDS
+  }
+  return bracketGames([...regionOf.keys()], schedules, firstWeek)
+    .filter(inBracket)
+    .map((game) => ({
+      id: game.id,
+      round: game.round as PlayoffRound,
+      date: game.date,
+      winnerId: game.winnerId,
+      loserId: game.loserId,
+    }))
 }
 
 function tenth(value: number) {

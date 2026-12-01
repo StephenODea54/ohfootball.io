@@ -77,6 +77,8 @@ const schedules = new Map<string, Game[]>([
   ["t6", [game("g2", "2026-10-30", "t11", "WIN")]],
   ["t7", [game("g3", "2026-10-30", "t10", "WIN")]],
   ["t8", [game("g4", "2026-10-30", "t9", "WIN")]],
+  // The champion of region 1 beats the champion of region 2 in a state semifinal.
+  ["t4", [game("g5", "2026-11-06", "t5", "WIN"), game("semi", "2026-11-27", "u1", "WIN")]],
 ])
 
 const projection = {
@@ -91,7 +93,7 @@ const projection = {
 } as PlayoffProjection
 
 describe("playoffMapData", () => {
-  it("builds each region with its seeds, its land, and its games", () => {
+  it("builds each region with its seeds and its land, and each division with its games", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
 
     const data = playoffMapData(projection, schedules, teams, map)
@@ -130,12 +132,14 @@ describe("playoffMapData", () => {
     // The school of t12 has no place, so it has no land.
     expect(one.cells.map((cell) => cell.id).sort()).toEqual(regionOne.slice(0, 11).sort())
     expect(one.cells.reduce((sum, cell) => sum + cell.land, 0)).toBe(10_000)
-    expect(one.games).toEqual([
+    // The game of t5 with u1 in the second round is between two regions, so it is left out.
+    expect(data.divisions[0].games).toEqual([
       { id: "g1", round: 1, date: "2026-10-30", winnerId: "t5", loserId: "t12" },
       { id: "g2", round: 1, date: "2026-10-30", winnerId: "t6", loserId: "t11" },
       { id: "g3", round: 1, date: "2026-10-30", winnerId: "t7", loserId: "t10" },
       { id: "g4", round: 1, date: "2026-10-30", winnerId: "t8", loserId: "t9" },
       { id: "g5", round: 2, date: "2026-11-06", winnerId: "t4", loserId: "t5" },
+      { id: "semi", round: 5, date: "2026-11-27", winnerId: "t4", loserId: "u1" },
     ])
 
     // A team that the map does not know keeps its name from the projection and has no place.
@@ -157,7 +161,7 @@ describe("playoffMapData", () => {
 
     const [only] = data.divisions[0].regions
     expect(only.teams[0]).toMatchObject({ sourceId: "m-t1", name: "Map t1", rating: null })
-    expect(only.games).toEqual([])
+    expect(data.divisions[0].games).toEqual([])
   })
 
   it("keeps an empty name for a team that no source names", () => {

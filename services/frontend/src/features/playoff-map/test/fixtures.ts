@@ -44,7 +44,6 @@ function region(
         land: 40,
       },
     ],
-    games: [],
   }
 }
 
@@ -54,14 +53,25 @@ function region(
  */
 export const division: PlayoffMapDivision = {
   division: 3,
-  regions: [
-    {
-      ...region(1, "West", 0, ["a", "b"]),
-      games: [
-        { id: "g1", round: 1, date: "2026-10-30", winnerId: "a", loserId: "b" },
-        { id: "g4", round: 4, date: "2026-11-20", winnerId: "a", loserId: null },
-      ],
-    },
-    region(2, "East", 100, ["c", "d"]),
+  regions: [region(1, "West", 0, ["a", "b"]), region(2, "East", 100, ["c", "d"])],
+  games: [
+    { id: "g1", round: 1, date: "2026-10-30", winnerId: "a", loserId: "b" },
+    { id: "g4", round: 4, date: "2026-11-20", winnerId: "a", loserId: null },
+  ],
+}
+
+/**
+ * The same division through the state rounds. Each region has a champion, a beats c in a state
+ * semifinal, and a wins the state final against no one.
+ */
+export const stateDivision: PlayoffMapDivision = {
+  ...division,
+  games: [
+    { id: "g1", round: 1, date: "2026-10-30", winnerId: "a", loserId: "b" },
+    { id: "g2", round: 1, date: "2026-10-30", winnerId: "c", loserId: "d" },
+    { id: "g4", round: 4, date: "2026-11-20", winnerId: "a", loserId: null },
+    { id: "h4", round: 4, date: "2026-11-20", winnerId: "c", loserId: null },
+    { id: "g5", round: 5, date: "2026-11-27", winnerId: "a", loserId: "c" },
+    { id: "g6", round: 6, date: "2026-12-05", winnerId: "a", loserId: null },
   ],
 }

@@ -32,10 +32,13 @@ export interface PlayoffMapCell {
   land: number
 }
 
-/** A playoff round of a region: 1 is the first round and 4 is the regional final. */
-export type PlayoffRound = 1 | 2 | 3 | 4
+/**
+ * A playoff round: 1 is the first round and 4 is the regional final, inside a region. In 5, the
+ * state semifinals, and 6, the state final, the region champions play each other.
+ */
+export type PlayoffRound = 1 | 2 | 3 | 4 | 5 | 6
 
-/** A playoff game of a region. A game with no result yet has no winner and no loser. */
+/** A playoff game of a division. A game with no result yet has no winner and no loser. */
 export interface PlayoffMapGame {
   id: string
   round: PlayoffRound
@@ -53,13 +56,14 @@ export interface PlayoffMapRegion {
   teams: PlayoffMapTeam[]
   /** The land of each team, largest first, so a small piece inside a large piece draws on top. */
   cells: PlayoffMapCell[]
-  games: PlayoffMapGame[]
 }
 
 /** The playoff map of one division. */
 export interface PlayoffMapDivision {
   division: number
   regions: PlayoffMapRegion[]
+  /** The games of the bracket, from the first round to the state final. */
+  games: PlayoffMapGame[]
 }
 
 /** The shape of Ohio and its counties, in map units. */
